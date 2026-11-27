@@ -36,7 +36,6 @@ export default function EttAtivacaoPage() {
 
   return (
     <EttShell
-      isencao
       voltarUrl={PRODUTO.voltarUrl}
       voltarLabel={PRODUTO.voltarLabel}
       h1={
