@@ -10,6 +10,7 @@ import {
   getAllProdutoSlugs,
   getProdutoCatalogo,
 } from "@/lib/produtos-catalogo";
+import { EttPlanos } from "@/components/produtos/EttPlanos";
 
 export async function generateStaticParams() {
   return getAllProdutoSlugs().map((slug) => ({ slug }));
@@ -36,6 +37,8 @@ export default async function ProdutoPage(
   const { slug } = await props.params;
   const p = getProdutoCatalogo(slug);
   if (!p) notFound();
+  // Só o ETT vende pelo nosso checkout; os outros produtos levam pro site deles.
+  const temPlanos = p.slug === "english-talk-time";
 
   return (
     <>
@@ -81,6 +84,14 @@ export default async function ProdutoPage(
               {p.ctaLabel}
               <ArrowUpRight className="size-4" />
             </a>
+            {temPlanos ? (
+              <a
+                href="#planos"
+                className="ml-3 inline-flex items-center gap-2 rounded-xl border border-slate/60 px-6 py-3 text-sm font-semibold text-foam/80 hover:border-cyan-brand/60 hover:text-foam transition-colors"
+              >
+                Ver planos e assinatura
+              </a>
+            ) : null}
             <p className="mt-2 text-xs text-foam/40">
               Você vai para {p.siteHost}
             </p>
@@ -114,6 +125,8 @@ export default async function ProdutoPage(
               </div>
             </div>
           </div>
+
+          {temPlanos ? <EttPlanos /> : null}
 
           {/* CTA final pro site */}
           <div className="mt-12 flex flex-wrap items-center gap-3">

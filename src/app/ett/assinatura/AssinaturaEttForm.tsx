@@ -34,8 +34,17 @@ export function resumoEscolha(plano: PlanoEtt, forma: FormaEtt, parcelas: number
   }
 }
 
-export default function AssinaturaEttForm({ planos }: { planos: PlanoEtt[] }) {
-  const [planoId, setPlanoId] = useState<PlanoEttId>(planos[0].id)
+export default function AssinaturaEttForm({
+  planos,
+  planoInicial,
+}: {
+  planos: PlanoEtt[]
+  /** vem de ?plano= (links da vitrine em /produtos/english-talk-time) */
+  planoInicial?: PlanoEttId
+}) {
+  const [planoId, setPlanoId] = useState<PlanoEttId>(
+    planos.find((p) => p.id === planoInicial)?.id ?? planos[0].id
+  )
   const [forma, setForma] = useState<FormaEtt>('pix')
   const [parcelas, setParcelas] = useState(1)
   const [nome, setNome] = useState('')

@@ -29,7 +29,9 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic'
 
-export default function EttAssinaturaPage() {
+export default async function EttAssinaturaPage(props: PageProps<'/ett/assinatura'>) {
+  const { plano } = await props.searchParams
+  const planoInicial = getPlanoEtt(typeof plano === 'string' ? plano : null)?.id
   return (
     <EttShell
       exigeAtivacao
@@ -66,7 +68,7 @@ export default function EttAssinaturaPage() {
         inclui={INCLUI}
       />
 
-      <AssinaturaEttForm planos={PLANOS_ETT} />
+      <AssinaturaEttForm planos={PLANOS_ETT} planoInicial={planoInicial} />
     </EttShell>
   )
 }
