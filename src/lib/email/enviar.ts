@@ -87,6 +87,25 @@ export async function enviarAlertaVendas(alertas: ReadonlyArray<Alerta>): Promis
   }
 }
 
+/** Aviso interno de venda ([[aviso-venda]]) — texto puro, vai pra nós. */
+export async function enviarAvisoVenda(m: { assunto: string; texto: string }): Promise<ResultadoEnvio> {
+  const key = chave()
+  if (!key) return { ok: false, erro: 'RESEND_API_KEY ausente — envio desligado neste ambiente.' }
+  const para = destinoAlertas()
+  if (!para) return { ok: false, erro: 'Sem destino de aviso (defina EMAIL_ALERTAS ou EMAIL_RESPONDER_PARA).' }
+  try {
+    const { data, error } = await new Resend(key).emails.send({
+      from: remetente(),
+      to: [para],
+      subject: m.assunto,
+      text: m.texto,
+    })
+    return resultado(data, error)
+  } catch (e) {
+    return { ok: false, erro: e instanceof Error ? e.message : 'Falha inesperada no envio.' }
+  }
+}
+
 export interface EnviarCompraConfirmadaInput {
   readonly para: string
   readonly conteudo: ConteudoEmail

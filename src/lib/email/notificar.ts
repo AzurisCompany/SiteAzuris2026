@@ -6,7 +6,8 @@
 
 import { reservarEnvioConfirmacao, liberarEnvioConfirmacao, type InscricaoRow } from '@/lib/db'
 import { conteudoCompraConfirmada, conteudoInscricaoGratuita } from '@/lib/email/conteudo'
-import { enviarCompraConfirmada } from '@/lib/email/enviar'
+import { baseUrl, enviarAvisoVenda, enviarCompraConfirmada } from '@/lib/email/enviar'
+import { conteudoAvisoVenda, deveAvisar } from '@/lib/email/aviso-venda'
 
 /**
  * Manda a confirmação de pagamento de uma inscrição já marcada como paga.
@@ -19,6 +20,13 @@ export async function notificarPagamentoConfirmado(row: InscricaoRow): Promise<v
 
     // Reserva ANTES de enviar: dois webhooks simultâneos, um e-mail só.
     if (!(await reservarEnvioConfirmacao(row.id))) return
+
+    // Aviso pra nós (ETT: fulfillment manual). Pega carona na mesma reserva — sai
+    // uma vez por pagamento — e não espera nem depende do e-mail do cliente.
+    if (deveAvisar(row.curso_slug)) {
+      const a = await enviarAvisoVenda(conteudoAvisoVenda(row, baseUrl()))
+      if (!a.ok) console.error(`Falha no aviso interno da inscricao ${row.id}: ${a.erro}`)
+    }
 
     const r = await enviarCompraConfirmada({
       para: row.email,
