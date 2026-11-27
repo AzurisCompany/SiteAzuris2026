@@ -51,10 +51,25 @@ uma cobrança. O que muda:
 2. Criar subscription **não devolve `invoiceUrl`**. Por isso existe
    `getSubscriptionPayments()` em `lib/asaas.ts`: sem essa busca, o cliente assinaria
    e sairia da tela sem nada pra pagar.
-3. `billingType = UNDEFINED` de propósito — o cliente escolhe PIX, boleto ou cartão
-   na fatura do Asaas. **No cartão a renovação é automática; no PIX ele paga ciclo a
-   ciclo.** Fixar `CREDIT_CARD` exigiria tokenizar cartão no nosso domínio, o que a
-   gente não faz.
+3. **Forma de pagamento escolhida na NOSSA tela (desde 26/11/2026)** — PIX pelo preço
+   cheio, cartão com os juros pagos pelo cliente, boleto fora. Regra única em
+   `cobrancaEtt()` (`src/lib/ett.ts`), a mesma que a tela usa pra mostrar o preço:
+
+   | Plano | PIX | Cartão |
+   |---|---|---|
+   | Mensal | subscription PIX · R$ 37/mês | subscription CREDIT_CARD · **R$ 38,11/mês** (37 + 2,99%), renova sozinha |
+   | Anual | subscription PIX · R$ 370/ano | **cobrança única parcelada 1–12x**, Price 2,99% a.m. (12 × R$ 37,15 = R$ 445,80) |
+
+   - Cartão na subscription **sem tokenizar**: o cliente digita o cartão na 1ª fatura
+     do Asaas e as próximas cobranças saem sozinhas (comportamento documentado do Asaas).
+     Antes era `UNDEFINED` (PIX/boleto/cartão pelo mesmo preço).
+   - Anual no cartão **não é subscription** (o Asaas não parcela assinatura): vai pelo
+     `criarCobranca` com `curso_slug = 'ett-assinatura'` (mesma aba do painel),
+     `tipo_ingresso = 'anual-cartao'`. **Não renova sozinho** — no ano seguinte é contato.
+     Não usa o `processarCheckout` de propósito: a regra "1 compra paga por CPF" de lá
+     barraria a renovação.
+   - Form antigo em cache (sem `forma`) cai em PIX — não quebra.
+   - Taxa = `TAXA_JUROS_AM` de `lib/parcelamento.ts`: mudou lá, muda aqui.
 4. Cada ciclo cobrado vira uma venda pelo webhook (`materializarCicloAssinatura`),
    agora com `curso_slug = COALESCE(a.produto_slug, 'assinatura')` — é isso que dá
    aba própria **ETT Assinatura**, separada das recorrências avulsas criadas no admin.

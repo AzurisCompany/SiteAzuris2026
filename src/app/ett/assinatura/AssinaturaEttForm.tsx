@@ -1,11 +1,11 @@
 'use client'
 
-// Form da assinatura do ETT (Trilha de Dedicação). Diferente dos outros checkouts
-// do site, aqui não se escolhe forma de pagamento: a subscription vai como
-// UNDEFINED e o cliente decide PIX, boleto ou cartão na fatura do Asaas — no
-// cartão a renovação é automática. Ver [[ett]] e /api/ett/assinatura.
+// Form da assinatura do ETT (Trilha de Dedicação). Plano (mensal/anual) × forma
+// (PIX pelo preço cheio · cartão com juros pagos pelo cliente). Os valores mostrados
+// saem de lib/ett.ts — a MESMA conta que o servidor usa pra cobrar. Ver [[ett]] e
+// /api/ett/assinatura.
 //
-// Sem campos de nota fiscal: é assinatura de pessoa física de R$39; cada campo a
+// Sem campos de nota fiscal: é assinatura de pessoa física de R$37; cada campo a
 // mais aqui custa conversão. Quem precisa de nota/PJ fala no WhatsApp.
 
 import { useState, type FormEvent } from 'react'
@@ -13,13 +13,31 @@ import { gaEvent } from '@/lib/gtag'
 import { maskPhone } from '@/lib/format'
 import CampoDocumento, { type PessoaTipo } from '@/components/checkout/CampoDocumento'
 import { CLASSES } from '@/components/checkout/tema'
-import type { PlanoEtt, PlanoEttId } from '@/lib/ett'
+import { mensalCartaoCentavos, parcelasAnual, type FormaEtt, type PlanoEtt, type PlanoEttId } from '@/lib/ett'
 
 const c = CLASSES.dark
 const brl = (centavos: number) => (centavos / 100).toFixed(2).replace('.', ',')
+const reais = (v: number) => v.toFixed(2).replace('.', ',')
+const OPCOES_ANUAL = parcelasAnual()
+
+/** O que o botão e o GA mostram para a escolha atual (espelho de cobrancaEtt). */
+export function resumoEscolha(plano: PlanoEtt, forma: FormaEtt, parcelas: number) {
+  if (forma === 'pix') return { totalCentavos: plano.valorCentavos, rotulo: `R$ ${brl(plano.valorCentavos)} ${plano.unidade} no PIX` }
+  if (plano.id === 'mensal') {
+    const v = mensalCartaoCentavos()
+    return { totalCentavos: v, rotulo: `R$ ${brl(v)} ${plano.unidade} no cartão` }
+  }
+  const o = OPCOES_ANUAL.find((x) => x.n === parcelas) ?? OPCOES_ANUAL[0]
+  return {
+    totalCentavos: Math.round(o.totalReais * 100),
+    rotulo: o.n === 1 ? `R$ ${reais(o.totalReais)} no cartão` : `${o.n}x de R$ ${reais(o.parcelaReais)} no cartão`,
+  }
+}
 
 export default function AssinaturaEttForm({ planos }: { planos: PlanoEtt[] }) {
   const [planoId, setPlanoId] = useState<PlanoEttId>(planos[0].id)
+  const [forma, setForma] = useState<FormaEtt>('pix')
+  const [parcelas, setParcelas] = useState(1)
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [telefone, setTelefone] = useState('')
@@ -32,6 +50,8 @@ export default function AssinaturaEttForm({ planos }: { planos: PlanoEtt[] }) {
   const [aviso, setAviso] = useState<string | null>(null)
 
   const plano = planos.find((p) => p.id === planoId) ?? planos[0]
+  const escolha = resumoEscolha(plano, forma, parcelas)
+  const anualCartao = plano.id === 'anual' && forma === 'cartao'
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -45,6 +65,8 @@ export default function AssinaturaEttForm({ planos }: { planos: PlanoEtt[] }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           plano: planoId,
+          forma,
+          ...(anualCartao ? { parcelas } : {}),
           nome: nome.trim(),
           email: email.trim().toLowerCase(),
           telefone: telefone.replace(/\D/g, ''),
@@ -71,13 +93,14 @@ export default function AssinaturaEttForm({ planos }: { planos: PlanoEtt[] }) {
       if (data.invoiceUrl) {
         gaEvent('begin_checkout', {
           currency: 'BRL',
-          value: plano.valorCentavos / 100,
+          value: escolha.totalCentavos / 100,
+          payment_type: forma,
           items: [
             {
               item_id: 'ett-assinatura',
               item_name: 'ETT — Trilha de Dedicação',
-              item_variant: planoId,
-              price: plano.valorCentavos / 100,
+              item_variant: `${planoId}-${forma}`,
+              price: escolha.totalCentavos / 100,
               quantity: 1,
             },
           ],
@@ -104,7 +127,7 @@ export default function AssinaturaEttForm({ planos }: { planos: PlanoEtt[] }) {
       className="mt-8 space-y-5 rounded-2xl border border-[var(--azuris-surface)] bg-[var(--azuris-deep)] p-6"
     >
       <div className="space-y-3">
-        <h2 className="text-lg font-bold">Como você quer pagar</h2>
+        <h2 className="text-lg font-bold">Escolha o plano</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {planos.map((p) => {
             const ativo = p.id === planoId
@@ -132,6 +155,59 @@ export default function AssinaturaEttForm({ planos }: { planos: PlanoEtt[] }) {
             )
           })}
         </div>
+      </div>
+
+      <div className="space-y-3">
+        <h2 className="text-lg font-bold">Como você quer pagar</h2>
+        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Forma de pagamento">
+          {(['pix', 'cartao'] as const).map((f) => {
+            const ativo = f === forma
+            const preco = resumoEscolha(plano, f, f === 'cartao' && plano.id === 'anual' ? parcelas : 1)
+            return (
+              <label
+                key={f}
+                className={`cursor-pointer rounded-xl border-2 p-4 transition-all ${
+                  ativo
+                    ? 'border-[var(--azuris-cyan)] bg-[var(--azuris-cyan)]/5'
+                    : 'border-[var(--azuris-surface)] bg-[var(--azuris-ink)] hover:border-[var(--azuris-mist)]/50'
+                }`}
+              >
+                <input type="radio" name="forma" checked={ativo} onChange={() => setForma(f)} className="sr-only" />
+                <div className="font-bold">{f === 'pix' ? 'PIX' : 'Cartão de crédito'}</div>
+                <div className="text-sm">{preco.rotulo.replace(/ no (PIX|cartão)$/, '')}</div>
+                <div className="mt-1 text-xs text-[var(--text-muted)]">
+                  {f === 'pix'
+                    ? 'Preço cheio, sem acréscimo. Você paga cada ciclo pelo PIX.'
+                    : plano.id === 'mensal'
+                      ? 'Com os juros do cartão (2,99%). Renova sozinho todo mês.'
+                      : 'Em até 12x, com os juros do cartão (2,99% a.m.) pagos por você.'}
+                </div>
+              </label>
+            )
+          })}
+        </div>
+        {anualCartao && (
+          <div>
+            <label htmlFor="parcelas" className={c.rotulo}>Parcelas</label>
+            <select
+              id="parcelas"
+              value={parcelas}
+              onChange={(e) => setParcelas(Number(e.target.value))}
+              className={c.campo}
+            >
+              {OPCOES_ANUAL.map((o) => (
+                <option key={o.n} value={o.n}>
+                  {o.n === 1
+                    ? `1x de R$ ${reais(o.totalReais)} (sem juros)`
+                    : `${o.n}x de R$ ${reais(o.parcelaReais)} — total R$ ${reais(o.totalReais)}`}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
+              O anual no cartão é uma compra única: não renova sozinho. No ano seguinte a gente te avisa.
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="space-y-4">
@@ -212,12 +288,11 @@ export default function AssinaturaEttForm({ planos }: { planos: PlanoEtt[] }) {
         disabled={submitting}
         className="w-full rounded-xl bg-gradient-to-r from-[var(--azuris-cyan)] to-[var(--accent-violet)] px-6 py-4 text-base font-bold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl disabled:transform-none disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {submitting ? 'Processando…' : `Assinar por R$ ${brl(plano.valorCentavos)} ${plano.unidade}`}
+        {submitting ? 'Processando…' : `Assinar: ${escolha.rotulo}`}
       </button>
 
       <p className="text-center text-xs text-[var(--text-muted)]">
-        Vai abrir o checkout seguro do Asaas, onde você escolhe PIX, boleto ou cartão. No cartão a renovação é
-        automática; cancela quando quiser.
+        Vai abrir o checkout seguro do Asaas pra você concluir o pagamento. Cancela quando quiser.
       </p>
     </form>
   )
