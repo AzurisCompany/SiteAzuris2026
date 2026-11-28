@@ -8,7 +8,7 @@
 | Seção `#planos` em `/produtos/english-talk-time` + `?plano=` no checkout (`05f29ee`) | **EM PROD** (`mg2ymtcjp`), conferido no ar |
 | Aviso de isenção removido de `/ett/ativacao` (`f292afe`) | **EM PROD** (`1m2ggc7f1`), conferido no ar |
 | Aviso interno por e-mail a cada pagamento do ETT (`5e49e77`) | **COMMITADO, NÃO DEPLOYADO**: o modo auto negou o deploy |
-| push | feito até `f292afe`. O `5e49e77` e o commit deste contexto ainda **não** foram pro GitHub |
+| push | feito até `54bdfe0`, que é este contexto |
 
 Para publicar o que falta: `! cd web && npx vercel --prod --yes && git push`
 
