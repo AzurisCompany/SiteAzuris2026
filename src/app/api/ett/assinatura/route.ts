@@ -26,6 +26,7 @@ import { cpfCnpjValido } from '@/lib/validacao-doc'
 import { onlyDigits, todayPlusDays } from '@/lib/format'
 import { getPlanoEtt, cobrancaEtt, ETT_ASSINATURA_SLUG, type CobrancaEtt } from '@/lib/ett'
 import { criarCobranca } from '@/lib/cobranca-pipeline'
+import { barrarRobo } from '@/lib/antibot'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -66,6 +67,8 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: 'JSON inválido' }, { status: 400 })
   }
+  const robo = await barrarRobo(request, b)
+  if (robo) return robo
 
   const plano = getPlanoEtt(b.plano)
   if (!plano) return NextResponse.json({ error: 'Plano inválido' }, { status: 400 })

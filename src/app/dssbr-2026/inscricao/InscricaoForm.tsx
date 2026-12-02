@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, type FormEvent } from 'react'
+import { useAntibot } from '@/components/checkout/useAntibot'
 import { gaEvent } from '@/lib/gtag'
 import { valorParcela, totalComJuros } from '@/lib/parcelamento'
 import CamposExtras, { extrasInicial, extrasParaPayload, type ExtrasValue } from '@/components/checkout/CamposExtras'
@@ -104,6 +105,7 @@ export default function InscricaoForm({
   const [extras, setExtras] = useState<ExtrasValue>(extrasInicial)
   const [submitting, setSubmitting] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const antibot = useAntibot()
   const [pixTela, setPixTela] = useState<{ pix: PixDaCobranca; paymentId: string; valor: number; invoiceUrl?: string } | null>(null)
 
   const [utm, setUtm] = useState<{ source?: string; medium?: string; campaign?: string; content?: string; term?: string }>({})
@@ -152,6 +154,10 @@ export default function InscricaoForm({
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setErro(null)
+    if (!antibot.pronto) {
+      setErro(antibot.aviso)
+      return
+    }
     setSubmitting(true)
 
     try {
@@ -159,6 +165,7 @@ export default function InscricaoForm({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...antibot.payload,
           nome: nome.trim(),
           email: email.trim().toLowerCase(),
           cpf_cnpj: cpfCnpj.replace(/\D/g, ''),
@@ -176,6 +183,7 @@ export default function InscricaoForm({
 
       const data = await res.json()
       if (!res.ok) {
+        antibot.reset()
         setErro(data?.error ?? 'Falha ao processar inscrição. Tenta de novo.')
         setSubmitting(false)
         return
@@ -544,6 +552,7 @@ export default function InscricaoForm({
         </div>
       )}
 
+      {antibot.campos}
       <button
         type="submit"
         disabled={submitting}

@@ -1,10 +1,12 @@
 import { listarAssinaturas, type AssinaturaRow } from '@/lib/db'
 import AssinaturaForm from './AssinaturaForm'
 import ListaAssinaturas from './ListaAssinaturas'
+import { exigirAdmin } from '@/lib/admin-auth'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AssinaturasPage() {
+  await exigirAdmin()
   let rows: AssinaturaRow[] = []
   let erro: string | null = null
   try {

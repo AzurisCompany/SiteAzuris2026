@@ -4,6 +4,7 @@
 // Verificação roda em runtime nodejs (Server Components/route handlers).
 
 import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 export const ADMIN_COOKIE = 'azuris_admin'
@@ -57,4 +58,14 @@ export function tokenValido(token: string | undefined | null): boolean {
 export async function estaLogado(): Promise<boolean> {
   const jar = await cookies()
   return tokenValido(jar.get(ADMIN_COOKIE)?.value)
+}
+
+/**
+ * Trava de página do admin. O layout (painel) também checa, mas layout NÃO basta:
+ * uma requisição RSC com `Next-Router-State-Tree` forjado renderiza só o segmento
+ * da página e pula o layout (docs do Next, "Layouts and auth checks"). Toda
+ * page.tsx de /admin chama isto na primeira linha. Auditoria de 02/12/2026.
+ */
+export async function exigirAdmin(): Promise<void> {
+  if (!(await estaLogado())) redirect('/admin/login')
 }

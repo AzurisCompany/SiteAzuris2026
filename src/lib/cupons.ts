@@ -179,7 +179,7 @@ export type MotivoRecusa = 'inexistente' | 'desligado' | 'outro_produto' | 'esgo
  * pra 12% no admin muda os links que já estão na rua.
  */
 export async function resolverDesconto(
-  entrada: { token?: string | null; codigo?: string | null },
+  entrada: { token?: unknown; codigo?: unknown },
   produtoSlug: string,
   agoraMs = Date.now()
 ): Promise<{ aplicado: DescontoAplicado | null; recusa: MotivoRecusa | null }> {
@@ -193,7 +193,7 @@ export async function resolverDesconto(
     if (!t) return recusar('invalido') // assinatura errada, vencido ou outro produto
     codigo = t.codigo
     exp = t.exp
-  } else if (entrada.codigo) {
+  } else if (typeof entrada.codigo === 'string' && entrada.codigo) {
     codigo = normalizarCodigo(entrada.codigo)
     if (!codigoValido(codigo)) return recusar('invalido')
   } else {

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { cobrancasForaDoBanco, type CobrancaFora } from '@/lib/importar-asaas'
 import { brl } from '@/lib/admin-queries'
 import ImportarButton from './ImportarButton'
+import { exigirAdmin } from '@/lib/admin-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -73,6 +74,7 @@ export default async function ImportarPage({
 }: {
   searchParams: Promise<{ desde?: string }>
 }) {
+  await exigirAdmin()
   const sp = await searchParams
   const desde = /^\d{4}-\d{2}-\d{2}$/.test(sp.desde ?? '') ? (sp.desde as string) : DESDE_PADRAO
 

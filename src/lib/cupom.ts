@@ -93,8 +93,9 @@ export function assinarCupom(c: Cupom): string {
  * errada, vencido, produto diferente, percentual acima do teto. Null = checkout
  * segue no preço cheio, nunca um erro na cara do cliente.
  */
-export function lerCupom(token: string | null | undefined, produtoEsperado: string, agoraMs = Date.now()): Cupom | null {
-  if (!token) return null
+export function lerCupom(token: unknown, produtoEsperado: string, agoraMs = Date.now()): Cupom | null {
+  // Vem do JSON do cliente: número, array ou objeto aqui derrubava a rota com 500 (robô, 01/12/2026).
+  if (typeof token !== 'string' || !token || token.length > 1024) return null
   const chave = secret()
   if (!chave) return null // sem segredo não há como verificar: nega.
 

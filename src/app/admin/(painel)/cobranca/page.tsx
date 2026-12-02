@@ -6,6 +6,7 @@ import { notaInicial } from '@/components/checkout/DadosNota'
 import type { InscricaoRow } from '@/lib/db'
 import CobrancaForm, { type Prefill } from './CobrancaForm'
 import ListaCobrancas from './ListaCobrancas'
+import { exigirAdmin } from '@/lib/admin-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -51,6 +52,7 @@ export default async function CobrancaPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>
 }) {
+  await exigirAdmin()
   const sp = await searchParams
   const deId = Number(sp.de)
   const copiado = Number.isInteger(deId) && deId > 0 ? await copiarDadosDe(deId) : null

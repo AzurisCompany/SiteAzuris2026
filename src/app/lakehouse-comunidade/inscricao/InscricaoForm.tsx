@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, type FormEvent } from 'react'
+import { useAntibot } from '@/components/checkout/useAntibot'
 import { gaEvent } from '@/lib/gtag'
 import { MAX_PARCELAS, valorParcela, totalComJuros } from '@/lib/parcelamento'
 import CamposExtras, { extrasInicial, extrasParaPayload, type ExtrasValue } from '@/components/checkout/CamposExtras'
@@ -47,6 +48,7 @@ export default function InscricaoForm({ perfilInicial, precos }: Props) {
   const [extras, setExtras] = useState<ExtrasValue>(extrasInicial)
   const [submitting, setSubmitting] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const antibot = useAntibot()
   // Última confirmação de pré-requisito antes do pagamento. Quem não tem a base
   // entra, se perde e pede reembolso — mais barato barrar aqui do que lá dentro.
   const [prereqOk, setPrereqOk] = useState(false)
@@ -79,6 +81,10 @@ export default function InscricaoForm({ perfilInicial, precos }: Props) {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setErro(null)
+    if (!antibot.pronto) {
+      setErro(antibot.aviso)
+      return
+    }
     setSubmitting(true)
 
     try {
@@ -86,6 +92,7 @@ export default function InscricaoForm({ perfilInicial, precos }: Props) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...antibot.payload,
           nome: nome.trim(),
           email: email.trim().toLowerCase(),
           cpf_cnpj: cpfCnpj.replace(/\D/g, ''),
@@ -100,6 +107,7 @@ export default function InscricaoForm({ perfilInicial, precos }: Props) {
 
       const data = await res.json()
       if (!res.ok) {
+        antibot.reset()
         setErro(data?.error ?? 'Falha ao processar inscrição. Tenta de novo.')
         setSubmitting(false)
         return
@@ -349,6 +357,7 @@ export default function InscricaoForm({ perfilInicial, precos }: Props) {
         </span>
       </label>
 
+      {antibot.campos}
       <button
         type="submit"
         disabled={submitting || !prereqOk}

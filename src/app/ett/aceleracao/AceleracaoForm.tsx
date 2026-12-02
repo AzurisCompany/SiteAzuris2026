@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { useAntibot } from '@/components/checkout/useAntibot'
 import { CheckCircle2 } from 'lucide-react'
 import { gaEvent } from '@/lib/gtag'
 import { maskPhone } from '@/lib/format'
@@ -16,11 +17,16 @@ export default function AceleracaoForm() {
   const [ciente, setCiente] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const antibot = useAntibot()
   const [confirmado, setConfirmado] = useState<null | { duplicada: boolean }>(null)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setErro(null)
+    if (!antibot.pronto) {
+      setErro(antibot.aviso)
+      return
+    }
     setSubmitting(true)
 
     // UTM lida no envio (não num effect): é o único momento em que importa.
@@ -38,6 +44,7 @@ export default function AceleracaoForm() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...antibot.payload,
           nome: nome.trim(),
           email: email.trim().toLowerCase(),
           telefone,
@@ -49,6 +56,7 @@ export default function AceleracaoForm() {
 
       const data = await res.json()
       if (!res.ok) {
+        antibot.reset()
         setErro(data?.error ?? 'Falha ao registrar a inscrição. Tenta de novo.')
         setSubmitting(false)
         return
@@ -154,6 +162,7 @@ export default function AceleracaoForm() {
 
       {erro && <div className="rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-300">{erro}</div>}
 
+      {antibot.campos}
       <button
         type="submit"
         disabled={submitting}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, type FormEvent } from 'react'
+import { useAntibot } from '@/components/checkout/useAntibot'
 import { CheckCircle2 } from 'lucide-react'
 import { gaEvent } from '@/lib/gtag'
 import { valorParcela, totalComJuros } from '@/lib/parcelamento'
@@ -64,6 +65,7 @@ export default function InscricaoEventoForm({
   const [consent, setConsent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const antibot = useAntibot()
   const [confirmado, setConfirmado] = useState<null | { duplicada: boolean }>(null)
 
   const sel = tipos[Math.min(tipoIdx, tipos.length - 1)]
@@ -77,6 +79,10 @@ export default function InscricaoEventoForm({
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setErro(null)
+    if (!antibot.pronto) {
+      setErro(antibot.aviso)
+      return
+    }
     setSubmitting(true)
 
     try {
@@ -84,6 +90,7 @@ export default function InscricaoEventoForm({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...antibot.payload,
           nome: nome.trim(),
           email: email.trim().toLowerCase(),
           telefone: telefone.replace(/\D/g, ''),
@@ -102,6 +109,7 @@ export default function InscricaoEventoForm({
 
       const data = await res.json()
       if (!res.ok) {
+        antibot.reset()
         setErro(data?.error ?? 'Falha ao processar inscrição. Tenta de novo.')
         setSubmitting(false)
         return
@@ -343,6 +351,7 @@ export default function InscricaoEventoForm({
 
       {erro && <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">{erro}</div>}
 
+      {antibot.campos}
       <button
         type="submit"
         disabled={submitting || !sel?.disponivel}

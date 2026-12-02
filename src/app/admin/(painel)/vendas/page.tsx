@@ -34,6 +34,7 @@ import NotaBadge from './NotaBadge'
 import MaisAcoes from './MaisAcoes'
 import { isFiltroNota, notaEmitida, pediuNota } from '@/lib/nota-fiscal'
 import { ORIGEM_ADMIN, descricaoManual, ehCobrancaManual } from '@/lib/cobranca-manual'
+import { exigirAdmin } from '@/lib/admin-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -66,6 +67,7 @@ export default async function VendasPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>
 }) {
+  await exigirAdmin()
   const sp = await searchParams
   const curso = sp.curso || ''
   const status = sp.status || ''

@@ -3,6 +3,7 @@ import { labelProduto, CHECKOUT_URL } from '@/lib/admin-queries'
 import { EVENTO_GU_SLUG } from '@/app/gubigdata/evento'
 import { CAFE_SLUG } from '@/app/cafe-networking/evento'
 import IngressosManager from './IngressosManager'
+import { exigirAdmin } from '@/lib/admin-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +20,7 @@ const PRODUTOS_COM_TIPOS: Array<{ slug: string; nome: string; checkout: string }
 ]
 
 export default async function IngressosPage() {
+  await exigirAdmin()
   let tipos: TipoIngresso[] = []
   let erro: string | null = null
   try {

@@ -11,6 +11,7 @@ import { hojeBRT } from '@/lib/format'
 import GraficoVendas from './GraficoVendas'
 import ConfigNumero from './ConfigNumero'
 import ConfigTexto from './ConfigTexto'
+import { exigirAdmin } from '@/lib/admin-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,6 +31,7 @@ function mesLabel(mes: string): string {
 }
 
 export default async function FinanceiroPage() {
+  await exigirAdmin()
   let recebiveis: RecebivelBucket[] = []
   let serie: { dia: string; bruto: number; qtde: number }[] = []
   let meses: FaturamentoMes[] = []

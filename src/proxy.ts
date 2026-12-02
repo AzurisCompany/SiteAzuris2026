@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { ADMIN_COOKIE, tokenValido } from "@/lib/admin-auth";
 
 /**
  * Detect lost "Azuriz FC" traffic and tag it with a cookie so the home page
@@ -26,6 +27,13 @@ function looksLikeFootballFan(req: NextRequest): boolean {
 }
 
 export function proxy(req: NextRequest) {
+  // Primeira barreira do admin (a segunda é exigirAdmin() em cada página — o proxy
+  // sozinho não basta, já houve CVE de bypass de proxy/middleware no Next).
+  const path = req.nextUrl.pathname;
+  if (path.startsWith("/admin") && path !== "/admin/login" && !tokenValido(req.cookies.get(ADMIN_COOKIE)?.value)) {
+    return NextResponse.redirect(new URL("/admin/login", req.url));
+  }
+
   const res = NextResponse.next();
 
   if (looksLikeFootballFan(req)) {

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { exigirAdmin } from '@/lib/admin-auth'
 import {
   resumoTrafego,
   origensPorCanal,
@@ -60,6 +61,7 @@ export default async function TrafegoPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>
 }) {
+  await exigirAdmin()
   const sp = await searchParams
   const dias = [7, 28, 90].includes(Number(sp.dias)) ? Number(sp.dias) : 28
 

@@ -10,6 +10,7 @@ import {
   type ResumoTipo,
 } from '@/lib/admin-queries'
 import SyncAllButton from './SyncAllButton'
+import { exigirAdmin } from '@/lib/admin-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +25,7 @@ function Kpi({ rotulo, valor, sub }: { rotulo: string; valor: string; sub?: stri
 }
 
 export default async function DashboardPage() {
+  await exigirAdmin()
   let resumo: ResumoProduto[] = []
   let tipos: ResumoTipo[] = []
   let erro: string | null = null

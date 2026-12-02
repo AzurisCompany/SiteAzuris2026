@@ -4,6 +4,7 @@ import { reconciliacaoCaixa, labelGrupo, type Reconciliacao } from '@/lib/reconc
 import type { InscricaoRow } from '@/lib/db'
 import SyncRowButton from '../cobranca/SyncRowButton'
 import SyncAllButton from '../SyncAllButton'
+import { exigirAdmin } from '@/lib/admin-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -195,6 +196,7 @@ async function ReconciliacaoBloco() {
 }
 
 export default async function SaudePage() {
+  await exigirAdmin()
   let d: DiagnosticoSaude | null = null
   let erro: string | null = null
   try {

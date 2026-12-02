@@ -9,6 +9,7 @@
 // mais aqui custa conversão. Quem precisa de nota/PJ fala no WhatsApp.
 
 import { useState, type FormEvent } from 'react'
+import { useAntibot } from '@/components/checkout/useAntibot'
 import { gaEvent } from '@/lib/gtag'
 import { maskPhone } from '@/lib/format'
 import CampoDocumento, { type PessoaTipo } from '@/components/checkout/CampoDocumento'
@@ -55,6 +56,7 @@ export default function AssinaturaEttForm({
   const [consentimento, setConsentimento] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const antibot = useAntibot()
   /** caminho sem redirect: assinatura existe, mas não temos link de cobrança pra abrir */
   const [aviso, setAviso] = useState<string | null>(null)
 
@@ -66,6 +68,10 @@ export default function AssinaturaEttForm({
     e.preventDefault()
     setErro(null)
     setAviso(null)
+    if (!antibot.pronto) {
+      setErro(antibot.aviso)
+      return
+    }
     setSubmitting(true)
 
     try {
@@ -73,6 +79,7 @@ export default function AssinaturaEttForm({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...antibot.payload,
           plano: planoId,
           forma,
           ...(anualCartao ? { parcelas } : {}),
@@ -85,6 +92,7 @@ export default function AssinaturaEttForm({
       })
       const data = await res.json()
       if (!res.ok) {
+        antibot.reset()
         setErro(data?.error ?? 'Falha ao criar a assinatura. Tenta de novo.')
         setSubmitting(false)
         return
@@ -292,6 +300,7 @@ export default function AssinaturaEttForm({
         </div>
       )}
 
+      {antibot.campos}
       <button
         type="submit"
         disabled={submitting}

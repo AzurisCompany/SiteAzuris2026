@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { diagnosticarConciliacao, type FalhaConciliacao } from '@/lib/asaas-sync'
 import { brl } from '@/lib/admin-queries'
 import TesteButton from '../vendas/TesteButton'
+import { exigirAdmin } from '@/lib/admin-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,6 +44,7 @@ function LinhaFalha({ f }: { f: FalhaConciliacao }) {
 }
 
 export default async function ConciliacaoPage() {
+  await exigirAdmin()
   let d: Awaited<ReturnType<typeof diagnosticarConciliacao>> | null = null
   let erro: string | null = null
   try {

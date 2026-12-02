@@ -4,6 +4,7 @@
 // tamanho (tipo) e cobra preço do tipo × quantidade.
 import { NextResponse } from 'next/server'
 import { processarCheckout, type CheckoutBody } from '@/lib/checkout-produto'
+import { barrarRobo } from '@/lib/antibot'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -15,6 +16,8 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: 'JSON inválido' }, { status: 400 })
   }
+  const robo = await barrarRobo(request, body)
+  if (robo) return robo
   const r = await processarCheckout('camiseta-congressista-dss-2026', body)
   return NextResponse.json(r.body, { status: r.status })
 }

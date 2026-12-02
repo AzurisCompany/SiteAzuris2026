@@ -3,10 +3,12 @@ import { listarCuponsComUso, type CupomComUso } from '@/lib/cupons'
 import { CUPOM_PCT_MAX } from '@/lib/cupom'
 import { PRODUTOS_COM_CUPOM } from '@/lib/cupom-produtos'
 import CuponsManager from './CuponsManager'
+import { exigirAdmin } from '@/lib/admin-auth'
 
 export const dynamic = 'force-dynamic'
 
 export default async function CuponsPage() {
+  await exigirAdmin()
   // Domínio do link do parceiro, lido no servidor: `window` não existe na renderização
   // do servidor (derrubava a página com 500). Em preview sai o domínio do preview.
   const h = await headers()

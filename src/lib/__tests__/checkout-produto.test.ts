@@ -38,6 +38,7 @@ const TIPO_RESERVA: TipoIngresso = {
   ordem: 0,
   vendas_ate: null,
   limite_qtd: null,
+  oculto: false,
 }
 
 const body = {

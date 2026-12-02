@@ -20,6 +20,7 @@ import NotaFiscal from './NotaFiscal'
 import NotaEmitidaButton from '../NotaEmitidaButton'
 import NotaBadge from '../NotaBadge'
 import { motivoPedidoNota } from '@/lib/nota-fiscal'
+import { exigirAdmin } from '@/lib/admin-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,6 +48,7 @@ function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode
 }
 
 export default async function VendaDetalhePage({ params }: { params: Promise<{ id: string }> }) {
+  await exigirAdmin()
   const { id } = await params
   const numId = Number(id)
   if (!Number.isInteger(numId)) notFound()

@@ -9,6 +9,7 @@ import { normalizarExtras, validarExtras, enderecoParaAsaas, type ExtrasInput } 
 import { cpfCnpjValido } from '@/lib/validacao-doc'
 import { onlyDigits, todayPlusDays } from '@/lib/format'
 import { criarCobranca } from '@/lib/cobranca-pipeline'
+import { barrarRobo } from '@/lib/antibot'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -59,6 +60,8 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: 'JSON inválido' }, { status: 400 })
   }
+  const robo = await barrarRobo(request, body)
+  if (robo) return robo
 
   const error = validate(body)
   if (error) return NextResponse.json({ error }, { status: 400 })

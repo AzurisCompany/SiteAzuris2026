@@ -5,6 +5,7 @@ import { contarInscritosPorTipo, listarTipos, type TipoIngresso } from '@/lib/ti
 import { escadaPorQuantidade } from '@/lib/lotes-quantidade'
 import { hojeBRT } from '@/lib/format'
 import LinksVenda, { type GrupoView } from './LinksVenda'
+import { exigirAdmin } from '@/lib/admin-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,6 +14,7 @@ function brl(centavos: number) {
 }
 
 export default async function LinksPage() {
+  await exigirAdmin()
   // Domínio lido no servidor (mesmo motivo de /admin/cupons): em preview sai o do preview.
   const h = await headers()
   const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'azuris.com.br'

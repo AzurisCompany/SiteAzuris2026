@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import { useAntibot } from '@/components/checkout/useAntibot'
 import { CheckCircle2 } from 'lucide-react'
 import { gaEvent } from '@/lib/gtag'
 import { maskPhone } from '@/lib/format'
@@ -15,6 +16,7 @@ export default function ReservaForm() {
   const [consent, setConsent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const antibot = useAntibot()
   const [confirmado, setConfirmado] = useState<null | { duplicada: boolean }>(null)
   const [utm, setUtm] = useState<{ source?: string; medium?: string; campaign?: string; content?: string; term?: string }>({})
 
@@ -32,6 +34,10 @@ export default function ReservaForm() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setErro(null)
+    if (!antibot.pronto) {
+      setErro(antibot.aviso)
+      return
+    }
     setSubmitting(true)
 
     try {
@@ -39,6 +45,7 @@ export default function ReservaForm() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...antibot.payload,
           nome: nome.trim(),
           email: email.trim().toLowerCase(),
           telefone,
@@ -50,6 +57,7 @@ export default function ReservaForm() {
 
       const data = await res.json()
       if (!res.ok) {
+        antibot.reset()
         setErro(data?.error ?? 'Falha ao registrar a reserva. Tenta de novo.')
         setSubmitting(false)
         return
@@ -141,6 +149,7 @@ export default function ReservaForm() {
 
       {erro && <div className="rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-300">{erro}</div>}
 
+      {antibot.campos}
       <button
         type="submit"
         disabled={submitting}
