@@ -104,6 +104,17 @@ export async function processarCheckout(produtoSlug: string, body: CheckoutBody)
     quantidade = q
   }
 
+  // Produto com tipos no banco NÃO vende sem tipo: sem ele, as checagens abaixo
+  // (ativo, vendas_ate, limite_qtd) eram puladas e caía no preço do registry — o GU
+  // de 19/11 e o café de 06/10 seguiam vendáveis por API depois de acontecer
+  // (auditoria 02/12/2026). Tipos todos desligados = vendas encerradas.
+  if (body.tipo !== undefined && body.tipo !== null && typeof body.tipo !== 'string') {
+    return erro(400, 'Tipo de ingresso inválido')
+  }
+  if (!body.tipo && (await listarTipos(PRODUTO.slug)).length > 0) {
+    return erro(400, 'Vendas encerradas ou tipo de ingresso não informado')
+  }
+
   // Tipo de ingresso (se veio) + janela de vendas + lotação.
   let tipo: TipoIngresso | null = null
   if (body.tipo) {

@@ -4,6 +4,7 @@ import type { TipoIngresso } from '@/lib/tipos-ingresso'
 // Mocks dos dois efeitos colaterais do fluxo gratuito: leitura do tipo e escrita
 // da inscrição. Regras puras (ehGratuito, disponibilidadeDoTipo) ficam reais.
 const getTipo = vi.fn<(p: string, t: string) => Promise<TipoIngresso | null>>()
+const listarTipos = vi.fn<(p: string) => Promise<TipoIngresso[]>>()
 const buscarInscricaoGratuita = vi.fn()
 const criarInscricaoPendente = vi.fn()
 const confirmarInscricaoGratuita = vi.fn()
@@ -12,6 +13,7 @@ vi.mock('@/lib/tipos-ingresso', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/tipos-ingresso')>()),
   getTipo: (p: string, t: string) => getTipo(p, t),
   contarInscritosPorTipo: async () => ({}),
+  listarTipos: (p: string) => listarTipos(p),
 }))
 
 vi.mock('@/lib/db', () => ({
@@ -53,6 +55,7 @@ describe('processarCheckout — reserva do preparatório (gratuito)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     getTipo.mockResolvedValue(TIPO_RESERVA)
+    listarTipos.mockResolvedValue([TIPO_RESERVA])
     buscarInscricaoGratuita.mockResolvedValue(null)
     criarInscricaoPendente.mockResolvedValue({ id: 42 })
   })
@@ -113,6 +116,26 @@ describe('processarCheckout — reserva do preparatório (gratuito)', () => {
 
     const r = await processarCheckout('gubigdata-2026-07', { ...body, tipo: 'associado', telefone: undefined })
 
+    expect(r.status).toBe(400)
+    expect(criarInscricaoPendente).not.toHaveBeenCalled()
+  })
+})
+
+describe('processarCheckout — produto com tipos não vende sem tipo (auditoria 02/12/2026)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    listarTipos.mockResolvedValue([TIPO_RESERVA])
+  })
+
+  it('sem tipo → 400, sem tocar no banco de inscrições', async () => {
+    const r = await processarCheckout('preparatorio-dados', { ...body, tipo: undefined })
+    expect(r.status).toBe(400)
+    expect(getTipo).not.toHaveBeenCalled()
+    expect(criarInscricaoPendente).not.toHaveBeenCalled()
+  })
+
+  it('tipo que não é texto → 400', async () => {
+    const r = await processarCheckout('preparatorio-dados', { ...body, tipo: 42 as unknown as string })
     expect(r.status).toBe(400)
     expect(criarInscricaoPendente).not.toHaveBeenCalled()
   })
