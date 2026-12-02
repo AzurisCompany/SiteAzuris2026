@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
 export const alt = "Azuris — Engenharia de Dados, Lakehouse, ClickHouse e IA";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -38,7 +37,6 @@ export default async function OpenGraphImage() {
             display: "flex",
             alignItems: "center",
             gap: "20px",
-            zIndex: 1,
           }}
         >
           <div
@@ -80,22 +78,24 @@ export default async function OpenGraphImage() {
             fontWeight: 700,
             lineHeight: 1.1,
             letterSpacing: "-0.02em",
-            zIndex: 1,
             maxWidth: "900px",
+            display: "flex",
+            flexDirection: "column",
           }}
         >
-          Engenharia de Dados,
-          <br />
-          <span
-            style={{
-              background: "linear-gradient(90deg, #14b7de 0%, #67e8f9 100%)",
-              backgroundClip: "text",
-              color: "transparent",
-            }}
-          >
-            Lakehouse e IA
-          </span>{" "}
-          em produção.
+          <div style={{ display: "flex" }}>Engenharia de Dados,</div>
+          <div style={{ display: "flex", gap: "18px" }}>
+            <span
+              style={{
+                background: "linear-gradient(90deg, #14b7de 0%, #67e8f9 100%)",
+                backgroundClip: "text",
+                color: "transparent",
+              }}
+            >
+              Lakehouse e IA
+            </span>
+            <span>em produção.</span>
+          </div>
         </div>
 
         {/* Subline */}
@@ -105,7 +105,6 @@ export default async function OpenGraphImage() {
             fontSize: "26px",
             color: "rgba(230,241,255,0.7)",
             fontWeight: 400,
-            zIndex: 1,
             maxWidth: "900px",
           }}
         >
@@ -119,7 +118,6 @@ export default async function OpenGraphImage() {
             fontSize: "22px",
             color: "#14b7de",
             fontFamily: "monospace",
-            zIndex: 1,
           }}
         >
           azuris.com.br

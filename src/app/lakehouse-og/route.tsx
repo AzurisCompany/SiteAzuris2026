@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
 
 // OG image (1200×630) do curso Lakehouse, gerada no edge.
 // Referenciada pelo og:image da landing estática /lakehouse-comunidade/.
